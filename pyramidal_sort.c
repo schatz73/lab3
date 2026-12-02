@@ -1,105 +1,106 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 #include "headers.h"
 
-void mode_down(double *array, int len) {
+int move_down(Deque *deque, int index, int len) {
     int left=0;
     int right=0;
     int larger=0;
-    double swap=0.0;
-    int index=0;
+    
+    Node *box;
+    Node *child;
+    Node *child_next;
+
+
+
+    box = node_index(deque, index);
 
     while (index < len/2) {
-        left = index*2 + 1;
+        left = 2*index + 1;
         right = left + 1;
         larger = left;
 
-        if (right < len && *(array + right) > *(array + left)) {
+        child = node_index(deque, left);
+
+        child_next = node_index(deque, right);
+
+        if (right < len && child_next->value > child->value) {
+            child = child_next;
             larger = right;
         }
 
-        if (*(array + index) >= *(array + larger)) {
+        if (box->value >= child->value) {
             break;
         }
 
-        swap = *(array + index);
-        *(array + index) = *(array + larger);
-        *(array + larger) = swap;
-
+        swap_nodes(deque, box, child);
         index = larger;
 
     }
 
+    return 0;
 
 }
 
-int pyramidal_sort(struct Deque deque, struct Deque *deque_sorted_pyramidal) {
 
-    // struct Deque deque_copy = deque;
-    double max_num=0;
-    int count=0;
-    double swap=0.0;
-    int index=0;
-    double value=0.0;
-    int index_up=0;
+int pyramidal_sort(Deque deque, Deque *deque_sorted_pyramidal, double *time_ms) {
+    int len=0;
 
-    struct Node *current = deque.front;
+    double start = 0.0;
+    double end = 0.0;
 
-    double *array = malloc(sizeof(double) * deque.len);
+    double clock_error=0.0;
+    double seconds=0.0;
 
-    if (array == NULL) {
-        return 1;
-    }
+    Node *last;
+    Node *current;
 
+    while ((current = node_index(&deque, len)) != NULL) {
 
-    for (int i=0; i<deque.len; i++) {
-        *(array+i) = current->value;
-
-        current = current->next;
-    }
-
-    for (int i = 1; i < deque.len; i++) {
-        value = *(array + i);
-        index = i;
-
-        while (index > 0) {
-            index_up = (index - 1) / 2;
-
-            if (*(array + index_up) >= value) {
-                break;
-            }
-
-            *(array + index) = *(array + index_up);
-            index = index_up;
-        }
-
-        *(array + index) = value;
-
-    }
-
-
-    for (int i = deque.len - 1; i > 0; i--) {
-
-        swap = *array;
-        *array = *(array + i);
-        *(array + i) = swap;
-
-        mode_down(array, i);
-    }
-
-    for (int i = 0; i < deque.len; i++) {
-        value = *(array + i);
-
-        if (push_back(deque_sorted_pyramidal, value) == 1) {
-            free(array);
+        if (push_back(deque_sorted_pyramidal, current->value) == 1) {
+            clear_deq(deque_sorted_pyramidal);
             return 1;
         }
+        len++;
 
     }
 
-    free(array);
+    start = 0;
+
+    if (time_ms != NULL) {
+        start = clock();
+    }
+
+    for (int i= len/2 -1; i>=0; i--) {
+        move_down(deque_sorted_pyramidal, i, len);
+    }
+
+
+    for (int i= len-1; i>0; i--) {
+        last = node_index(deque_sorted_pyramidal, i);
+        swap_nodes(deque_sorted_pyramidal, deque_sorted_pyramidal->front, last);
+        move_down(deque_sorted_pyramidal, 0, i);
+
+    }
+
+
+    if (time_ms != NULL) {
+        end = clock();
+
+        clock_error = (double)(clock_t)-1;
+
+        if (start == clock_error || end == clock_error) {
+            *time_ms = -1.0;
+        } else {
+            seconds = (end - start) / CLOCKS_PER_SEC; 
+            *time_ms = 1000.0 * seconds;
+        }
+
+    }
 
     return 0;
+
 
 }
